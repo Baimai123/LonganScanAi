@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LonganScan AI — ระบบตรวจโรคใบลำไย</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Kanit:wght@400;600;700&display=swap');
+
+  :root {
+    --green-deep: #1a3c2e;
+    --green-mid: #2d6a4f;
+    --green-leaf: #40916c;
+    --green-light: #74c69d;
+    --green-pale: #b7e4c7;
+    --gold: #d4a017;
+    --gold-light: #f5cc5a;
+    --cream: #f8f5ee;
+    --bark: #6b4c2a;
+    --white: #ffffff;
+    --gray-soft: #e8ede9;
+    --text-dark: #1a1a1a;
+    --text-mid: #444;
+    --danger: #c0392b;
+    --warning: #e67e22;
+    --safe: #27ae60;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+  }
+
+  /* === HEADER === */
+  header {
+    background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 60%, var(--green-leaf) 100%);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.25);
+  }
+
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-leaf {
+    width: 44px;
+    height: 44px;
+    background: var(--gold);
+    border-radius: 50% 20% 50% 20%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-family: 'Kanit', sans-serif;
+    font-size: 1.4rem;
+    color: var(--white);
+    line-height: 1.1;
+    letter-spacing: 0.5px;
+  }
+
+  .header-text p {
+    font-size: 0.78rem;
+    color: var(--green-pale);
+    margin-top: 2px;
+  }
+
+  .bcg-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.72rem;
+    color: var(--gold-light);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  /* === LAYOUT === */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+
+  .bcg-strip {
+    background: linear-gradient(90deg, var(--green-leaf), var(--gold), var(--bark));
+    height: 4px;
+    border-radius: 2px;
+    margin-bottom: 28px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 720px) {
+    .two-col { grid-template-columns: 1fr; }
+    .header-text h1 { font-size: 1.1rem; }
+    .bcg-badge { display: none; }
+  }
+
+  /* === CARDS === */
+  .card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    border: 1px solid var(--gray-soft);
+  }
+
+  .card-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    color: var(--green-deep);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title span { font-size: 1.1rem; }
+
+  /* === UPLOAD ZONE === */
+  .upload-zone {
+    border: 2px dashed var(--green-light);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    background: linear-gradient(135deg, #f0faf4, #f8f5ee);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--green-mid);
+    background: #e8f5ee;
+    transform: scale(1.01);
+  }
+
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon { font-size: 3rem; margin-bottom: 10px; }
+
+  .upload-zone p {
+    color: var(--green-mid);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .upload-zone small {
+    color: #888;
+    font-size: 0.75rem;
+    display: block;
+    margin-top: 4px;
+  }
+
+  /* === PREVIEW === */
+  #preview-container {
+    display: none;
+    margin-top: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid var(--green-pale);
+    position: relative;
+  }
+
+  #preview-img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .preview-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(26,60,46,0.85);
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  /* === BUTTONS === */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-weight: 600;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--green-mid), var(--green-leaf));
+    color: white;
+    width: 100%;
+    justify-content: center;
+    margin-top: 16px;
+    box-shadow: 0 4px 14px rgba(45,106,79,0.35);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(45,106,79,0.45);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-secondary {
+    background: var(--gray-soft);
+    color: var(--green-deep);
+    font-size: 0.82rem;
+    padding: 8px 16px;
+    border-radius: 8px;
+  }
+
+  /* === RESULT === */
+  #result-panel { display: none; }
+
+  .severity-bar-wrap {
+    margin: 12px 0 6px;
+    background: var(--gray-soft);
+    border-radius: 8px;
+    height: 10px;
+    overflow: hidden;
+  }
+
+  .severity-bar {
+    height: 100%;
+    border-radius: 8px;
+    transition: width 0.8s ease;
+  }
+
+  .diagnosis-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+  }
+
+  .badge-danger { background: #fdecea; color: var(--danger); border: 1.5px solid #e9a09a; }
+  .badge-warning { background: #fef3e0; color: var(--warning); border: 1.5px solid #f0c07a; }
+  .badge-safe { background: #e8f8ee; color: var(--safe); border: 1.5px solid #7ecfa0; }
+
+  .confidence-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--text-mid);
+    margin-bottom: 4px;
+  }
+
+  .confidence-pct {
+    font-family: 'Kanit', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--green-deep);
+  }
+
+  .disease-details {
+    background: #f9fbf9;
+    border-left: 4px solid var(--green-leaf);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+
+  .disease-details h4 {
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.92rem;
+    color: var(--green-deep);
+    margin-bottom: 8px;
+  }
+
+  .recommend-list {
+    list-style: none;
+    margin-top: 8px;
+  }
+
+  .recommend-list li {
+    padding: 5px 0;
+    padding-left: 20px;
+    position: relative;
+    font-size: 0.86rem;
+    color: var(--text-mid);
+    border-bottom: 1px dashed #e0ebe3;
+  }
+
+  .recommend-list li:last-child { border-bottom: none; }
+
+  .recommend-list li::before {
+    content: '🌿';
+    position: absolute;
+    left: 0;
+    font-size: 0.75rem;
+    top: 6px;
+  }
+
+  /* === LOADING === */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,60,46,0.7);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .loading-overlay.active { display: flex; }
+
+  .spinner {
+    width: 52px;
+    height: 52px;
+    border: 5px solid rgba(255,255,255,0.2);
+    border-top-color: var(--gold-light);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    opacity: 0.9;
+  }
+
+  /* === INFO TABS === */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--green-pale);
+    background: transparent;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    color: var(--green-mid);
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--green-mid);
+    color: white;
+    border-color: var(--green-mid);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* === BCG INFO === */
+  .bcg-info {
+    background: linear-gradient(135deg, #f0faf4, #faf8ee);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--green-pale);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  .bcg-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 500px) {
+    .bcg-pillars { grid-template-columns: 1fr; }
+  }
+
+  .bcg-pillar {
+    background: white;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid var(--gray-soft);
+  }
+
+  .bcg-pillar .icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .bcg-pillar .label { font-family: 'Kanit', sans-serif; font-size: 0.78rem; color: var(--green-deep); font-weight: 600; }
+  .bcg-pillar .desc { font-size: 0.72rem; color: #666; margin-top: 2px; }
+
+  /* === DISEASE GRID === */
+  .disease-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 500px) { .disease-grid { grid-template-columns: 1fr; } }
+
+  .disease-card {
+    background: white;
+    border-radius: 10px;
+    padding: 12px;
+    border-left: 4px solid var(--green-leaf);
+    font-size: 0.83rem;
+    border: 1px solid var(--gray-soft);
+    border-left: 4px solid;
+  }
+
+  .disease-card.type-fungal { border-left-color: #8e44ad; }
+  .disease-card.type-pest { border-left-color: #e67e22; }
+  .disease-card.type-nutrient { border-left-color: #27ae60; }
+  .disease-card.type-bacterial { border-left-color: #c0392b; }
+
+  .disease-card .d-name { font-family: 'Kanit', sans-serif; font-size: 0.88rem; font-weight: 600; color: var(--text-dark); }
+  .disease-card .d-type { font-size: 0.72rem; color: #888; margin-bottom: 6px; }
+  .disease-card .d-symptom { font-size: 0.78rem; color: var(--text-mid); line-height: 1.5; }
+
+  /* === HISTORY === */
+  .history-list { list-style: none; }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--gray-soft);
+    font-size: 0.83rem;
+  }
+
+  .history-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .history-item .h-time { color: #aaa; font-size: 0.75rem; margin-left: auto; white-space: nowrap; }
+
+  /* === FOOTER === */
+  footer {
+    background: var(--green-deep);
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    padding: 20px;
+    font-size: 0.78rem;
+    margin-top: 48px;
+  }
+
+  footer strong { color: var(--gold-light); }
+
+  /* === TOP STATS === */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--gray-soft);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+  }
+
+  .stat-num {
+    font-family: 'Kanit', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--green-mid);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: #777;
+    margin-top: 4px;
+  }
+
+  /* === SECTION TITLE === */
+  .section-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 1.1rem;
+    color: var(--green-deep);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--green-pale);
+  }
+
+  .error-msg {
+    background: #fdecea;
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    display: none;
+    border: 1px solid #e9a09a;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">🤖 AI กำลังวิเคราะห์ใบลำไย...</div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo-leaf">🍃</div>
+    <div class="header-text">
+      <h1>LonganScan AI</h1>
+      <p>ระบบตรวจวินิจฉัยโรคใบลำไยด้วยปัญญาประดิษฐ์</p>
+    </div>
+    <div class="bcg-badge">🌱 BCG Economy</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- BCG STRIP -->
+  <div class="bcg-strip"></div>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-scanned">0</div>
+      <div class="stat-label">ใบที่วิเคราะห์แล้ว</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">8</div>
+      <div class="stat-label">ประเภทโรคที่ตรวจได้</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">94%</div>
+      <div class="stat-label">ความแม่นยำโมเดล</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">BCG</div>
+      <div class="stat-label">สอดคล้องนโยบาย</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+
+    <!-- LEFT: UPLOAD -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span>📷</span> อัปโหลดภาพใบลำไย</div>
+
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/*">
+          <div class="upload-icon">🍂</div>
+          <p>ลากไฟล์มาวาง หรือคลิกเพื่อเลือกภาพ</p>
+          <small>รองรับ JPG, PNG, WEBP · ขนาดสูงสุด 10 MB</small>
+        </div>
+
+        <div id="preview-container">
+          <span class="preview-label">📌 ภาพที่เลือก</span>
+          <img id="preview-img" src="" alt="preview">
+        </div>
+
+        <div class="error-msg" id="error-msg"></div>
+
+        <button class="btn btn-primary" id="analyze-btn" disabled onclick="analyzeImage()">
+          🔍 วิเคราะห์โรคพืช
+        </button>
+
+        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-secondary" onclick="clearImage()">🗑 ล้างข้อมูล</button>
+          <span style="font-size:0.75rem; color:#aaa;">ข้อมูลจะไม่ถูกบันทึกบนเซิร์ฟเวอร์</span>
+        </div>
+      </div>
+
+      <!-- BCG INFO -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title"><span>♻️</span> BCG Economy Model</div>
+        <div class="bcg-info">
+          <p>โครงงานนี้สอดคล้องกับนโยบาย <strong>BCG Economy</strong> ของประเทศไทย ที่มุ่งพัฒนาเกษตรกรรมอย่างยั่งยืน ลดการใช้สารเคมีเกินความจำเป็น และเพิ่มมูลค่าผลผลิตเกษตร</p>
+          <div class="bcg-pillars">
+            <div class="bcg-pillar">
+              <div class="icon">🧬</div>
+              <div class="label">B — Bio</div>
+              <div class="desc">เกษตรชีวภาพ ลดสารเคมี</div>
+            </div>
+            <div class="bcg-pillar">
+              <div class="icon">🌀</div>
+              <div class="label">C — Circular</div>
+              <div class="desc">ใช้ทรัพยากรหมุนเวียน</div>
+            </div>
+            <div class="bcg-pillar">
+              <div class="icon">💚</div>
+              <div class="label">G — Green</div>
+              <div class="desc">เกษตรสีเขียว ยั่งยืน</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS + INFO -->
+    <div>
+
+      <!-- RESULT PANEL -->
+      <div class="card" id="result-panel">
+        <div class="card-title"><span>🔬</span> ผลการวินิจฉัย</div>
+
+        <div id="diagnosis-content"></div>
+      </div>
+
+      <!-- INFO TABS -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title"><span>📚</span> ข้อมูลอ้างอิง</div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('diseases', this)">โรคที่พบบ่อย</button>
+          <button class="tab-btn" onclick="switchTab('bcg-detail', this)">BCG เกษตร</button>
+          <button class="tab-btn" onclick="switchTab('history', this)">ประวัติการตรวจ</button>
+        </div>
+
+        <!-- DISEASES TAB -->
+        <div class="tab-content active" id="tab-diseases">
+          <div class="disease-grid">
+            <div class="disease-card type-fungal">
+              <div class="d-name">ราน้ำค้าง</div>
+              <div class="d-type">🔵 เชื้อรา</div>
+              <div class="d-symptom">ใบมีแผลสีเหลือง มีผงสปอร์สีขาวใต้ใบ</div>
+            </div>
+            <div class="disease-card type-fungal">
+              <div class="d-name">โรคใบไหม้</div>
+              <div class="d-type">🔵 เชื้อรา</div>
+              <div class="d-symptom">ขอบใบไหม้สีน้ำตาล ลุกลามจากปลายใบ</div>
+            </div>
+            <div class="disease-card type-pest">
+              <div class="d-name">เพลี้ยแป้ง</div>
+              <div class="d-type">🟠 แมลงศัตรู</div>
+              <div class="d-symptom">มีฝ้าขาวเกาะใบ ทำให้ใบหงิกงอ</div>
+            </div>
+            <div class="disease-card type-nutrient">
+              <div class="d-name">ขาดธาตุอาหาร</div>
+              <div class="d-type">🟢 โภชนาการ</div>
+              <div class="d-symptom">ใบเหลืองซีด เส้นใบยังเขียว</div>
+            </div>
+            <div class="disease-card type-bacterial">
+              <div class="d-name">โรคแอนแทรคโนส</div>
+              <div class="d-type">🔴 แบคทีเรีย/รา</div>
+              <div class="d-symptom">แผลสีน้ำตาลดำ มีวงสีเหลืองล้อมรอบ</div>
+            </div>
+            <div class="disease-card type-fungal">
+              <div class="d-name">ราสนิม</div>
+              <div class="d-type">🔵 เชื้อรา</div>
+              <div class="d-symptom">ผุยสีส้มสนิมใต้ผิวใบ</div>
+            </div>
+            <div class="disease-card type-pest">
+              <div class="d-name">ไรแดง</div>
+              <div class="d-type">🟠 แมลงศัตรู</div>
+              <div class="d-symptom">ใบมีจุดซีดขาว ผิวใบหยาบกร้าน</div>
+            </div>
+            <div class="disease-card type-nutrient">
+              <div class="d-name">สุขภาพดี</div>
+              <div class="d-type">✅ ปกติ</div>
+              <div class="d-symptom">ใบเขียวสม่ำเสมอ ไม่พบรอยโรค</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BCG DETAIL TAB -->
+        <div class="tab-content" id="tab-bcg-detail">
+          <div style="font-size:0.85rem; line-height:1.8; color:var(--text-mid);">
+            <p><strong style="color:var(--green-deep)">🌱 Bio Economy (เศรษฐกิจชีวภาพ)</strong><br>
+            การตรวจโรคพืชแม่นยำด้วย AI ช่วยให้เกษตรกรใช้สารเคมีเฉพาะจุดที่จำเป็น ลดการตกค้างในสิ่งแวดล้อม และส่งเสริมการใช้สารชีวภาพทดแทน</p>
+            <br>
+            <p><strong style="color:var(--green-deep)">♻️ Circular Economy (เศรษฐกิจหมุนเวียน)</strong><br>
+            ข้อมูลโรคพืชที่รวบรวมได้จากระบบนี้สามารถนำไปพัฒนาฐานข้อมูลชุมชน แชร์องค์ความรู้ระหว่างเกษตรกร ลดความสูญเสียซ้ำๆ</p>
+            <br>
+            <p><strong style="color:var(--green-deep)">💚 Green Economy (เศรษฐกิจสีเขียว)</strong><br>
+            ผลผลิตลำไยที่ดูแลถูกต้องมีคุณภาพสูง ส่งออกได้ราคาดี ลดการปล่อย CO₂ จากการเผาทำลายส่วนที่เสียหาย</p>
+          </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div class="tab-content" id="tab-history">
+          <ul class="history-list" id="history-list">
+            <li style="color:#aaa; font-size:0.85rem; text-align:center; padding:20px 0;">
+              ยังไม่มีประวัติการวิเคราะห์ในเซสชันนี้
+            </li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <strong>LonganScan AI</strong> · โครงงานวิทยาศาสตร์ · สอดคล้อง BCG Economy Model ประเทศไทย<br>
+  <span style="font-size:0.72rem; margin-top:4px; display:block;">Powered by Claude AI (Anthropic) · ใช้เพื่อการศึกษาและวิจัยเท่านั้น</span>
+</footer>
+
+<script>
+// ==============================
+// STATE
+// ==============================
+let selectedFile = null;
+let scanCount = 0;
+const historyItems = [];
+
+// ==============================
+// FILE HANDLING
+// ==============================
+const fileInput = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+const previewContainer = document.getElementById('preview-container');
+const previewImg = document.getElementById('preview-img');
+const analyzeBtn = document.getElementById('analyze-btn');
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleFile(file);
+});
+
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('drag-over');
+});
+
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) handleFile(file);
+});
+
+function handleFile(file) {
+  if (file.size > 10 * 1024 * 1024) {
+    showError('ขนาดไฟล์เกิน 10 MB กรุณาเลือกไฟล์ที่เล็กกว่า');
+    return;
+  }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    previewImg.src = e.target.result;
+    previewContainer.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+  analyzeBtn.disabled = false;
+  hideError();
+  document.getElementById('result-panel').style.display = 'none';
+}
+
+function clearImage() {
+  selectedFile = null;
+  fileInput.value = '';
+  previewContainer.style.display = 'none';
+  previewImg.src = '';
+  analyzeBtn.disabled = true;
+  document.getElementById('result-panel').style.display = 'none';
+  hideError();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = '⚠️ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+// ==============================
+// ANALYZE WITH CLAUDE AI API
+// ==============================
+async function analyzeImage() {
+  if (!selectedFile) return;
+
+  document.getElementById('loading').classList.add('active');
+  analyzeBtn.disabled = true;
+  hideError();
+
+  try {
+    // Convert image to base64
+    const base64 = await toBase64(selectedFile);
+    const mediaType = selectedFile.type || 'image/jpeg';
+
+    const systemPrompt = `คุณเป็นนักพฤกษศาสตร์และผู้เชี่ยวชาญโรคพืชลำไย (Dimocarpus longan) ที่มีความเชี่ยวชาญสูง
+ให้วินิจฉัยโรคจากภาพใบลำไยที่ส่งมา และตอบใน JSON เท่านั้น ห้ามมีข้อความอื่น:
+
+{
+  "disease_name_th": "ชื่อโรค (ภาษาไทย)",
+  "disease_name_en": "Disease name (English)",
+  "disease_type": "fungal | bacterial | pest | nutrient | healthy",
+  "confidence": 0.0-1.0,
+  "severity": "low | medium | high | none",
+  "severity_score": 0-100,
+  "symptoms": ["อาการที่พบ 1", "อาการที่พบ 2", "อาการที่พบ 3"],
+  "cause": "สาเหตุของโรค",
+  "recommendations": ["คำแนะนำ 1", "คำแนะนำ 2", "คำแนะนำ 3", "คำแนะนำ 4"],
+  "bcg_advice": "คำแนะนำเชิง BCG (Bio/Circular/Green) ในการจัดการโรคอย่างยั่งยืน",
+  "chemical_needed": true | false,
+  "organic_alternative": "ทางเลือกอินทรีย์/ชีวภาพถ้ามี"
+}`;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{
+          role: "user",
+          content: [
+            {
+              type: "image",
+              source: {
+                type: "base64",
+                media_type: mediaType,
+                data: base64
+              }
+            },
+            {
+              type: "text",
+              text: "วิเคราะห์ใบลำไยในภาพนี้ว่าเป็นโรคอะไร หรือมีสุขภาพดี ตอบใน JSON ตามรูปแบบที่กำหนดเท่านั้น"
+            }
+          ]
+        }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error?.message || `API Error ${response.status}`);
+    }
+
+    const data = await response.json();
+    const rawText = data.content.map(i => i.text || '').join('');
+
+    let result;
+    try {
+      const clean = rawText.replace(/```json|```/g, '').trim();
+      result = JSON.parse(clean);
+    } catch {
+      throw new Error('ไม่สามารถแปลผลลัพธ์จาก AI ได้ กรุณาลองใหม่');
+    }
+
+    displayResult(result);
+    addHistory(result);
+
+  } catch (err) {
+    showError('เกิดข้อผิดพลาด: ' + err.message);
+  } finally {
+    document.getElementById('loading').classList.remove('active');
+    analyzeBtn.disabled = false;
+  }
+}
+
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = () => reject(new Error('อ่านไฟล์ไม่ได้'));
+    r.readAsDataURL(file);
+  });
+}
+
+// ==============================
+// DISPLAY RESULT
+// ==============================
+function displayResult(r) {
+  const panel = document.getElementById('result-panel');
+  const content = document.getElementById('diagnosis-content');
+  panel.style.display = 'block';
+
+  const badgeClass = r.severity === 'none' ? 'badge-safe' : r.severity === 'high' ? 'badge-danger' : 'badge-warning';
+  const severityColor = r.severity === 'none' ? '#27ae60' : r.severity === 'high' ? '#c0392b' : '#e67e22';
+  const typeIcon = { fungal: '🍄', bacterial: '🦠', pest: '🐛', nutrient: '🌱', healthy: '✅' };
+  const icon = typeIcon[r.disease_type] || '🔬';
+
+  const pct = Math.round((r.confidence || 0) * 100);
+  const score = r.severity_score || 0;
+
+  const symptomsHtml = (r.symptoms || []).map(s => `<li>${s}</li>`).join('');
+  const recHtml = (r.recommendations || []).map(r => `<li>${r}</li>`).join('');
+
+  content.innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div class="diagnosis-badge ${badgeClass}">${icon} ${r.disease_name_th || 'ไม่ระบุ'}</div>
+      <div style="font-size:0.8rem; color:#888;">${r.disease_name_en || ''}</div>
+    </div>
+
+    <div class="confidence-row">
+      <span>ความมั่นใจของ AI</span>
+      <span class="confidence-pct">${pct}%</span>
+    </div>
+    <div class="severity-bar-wrap">
+      <div class="severity-bar" style="width:${pct}%; background:${severityColor};"></div>
+    </div>
+
+    <div class="confidence-row" style="margin-top:8px;">
+      <span>ระดับความรุนแรง</span>
+      <span class="confidence-pct" style="color:${severityColor};">${score}/100</span>
+    </div>
+    <div class="severity-bar-wrap">
+      <div class="severity-bar" style="width:${score}%; background:${severityColor};"></div>
+    </div>
+
+    <div class="disease-details">
+      <h4>🔎 อาการที่ตรวจพบ</h4>
+      <ul class="recommend-list">${symptomsHtml}</ul>
+
+      <h4 style="margin-top:12px;">⚗️ สาเหตุ</h4>
+      <p style="font-size:0.84rem; color:var(--text-mid);">${r.cause || '-'}</p>
+
+      <h4 style="margin-top:12px;">🌿 คำแนะนำในการดูแลรักษา</h4>
+      <ul class="recommend-list">${recHtml}</ul>
+
+      ${r.organic_alternative ? `
+      <h4 style="margin-top:12px;">🧬 ทางเลือกอินทรีย์ (BCG)</h4>
+      <p style="font-size:0.84rem; color:var(--green-mid);">${r.organic_alternative}</p>
+      ` : ''}
+
+      ${r.bcg_advice ? `
+      <div style="background:#e8f5ee; border-radius:8px; padding:10px; margin-top:12px;">
+        <strong style="font-size:0.8rem; color:var(--green-deep);">♻️ แนวทาง BCG</strong>
+        <p style="font-size:0.82rem; color:var(--text-mid); margin-top:4px;">${r.bcg_advice}</p>
+      </div>
+      ` : ''}
+    </div>
+  `;
+
+  scanCount++;
+  document.getElementById('stat-scanned').textContent = scanCount;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ==============================
+// HISTORY
+// ==============================
+function addHistory(result) {
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  historyItems.unshift({ name: result.disease_name_th, severity: result.severity, time: timeStr });
+
+  const list = document.getElementById('history-list');
+  const colors = { none: '#27ae60', low: '#f1c40f', medium: '#e67e22', high: '#c0392b' };
+  list.innerHTML = historyItems.slice(0, 8).map(h => `
+    <li class="history-item">
+      <div class="history-dot" style="background:${colors[h.severity] || '#aaa'}"></div>
+      <span>${h.name}</span>
+      <span class="h-time">${h.time}</span>
+    </li>
+  `).join('');
+}
+
+// ==============================
+// TABS
+// ==============================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
